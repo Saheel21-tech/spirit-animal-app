@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spirit Animal Finder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Custom fonts and background */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f0c29;
+            background-image: linear-gradient(315deg, #0f0c29 0%, #302b63 74%, #24243e 100%);
+            background-attachment: fixed;
+            color: white;
+        }
+        h1, h2, .mystic-font {
+            font-family: 'Cinzel', serif;
+        }
+        
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .blob {
+            position: absolute;
+            filter: blur(40px);
+            z-index: -1;
+            opacity: 0.4;
+            animation: float 10s infinite ease-in-out;
+        }
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(20px, -20px) scale(1.1); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Interactive Options */
+        .option-btn {
+            transition: all 0.3s ease;
+        }
+        .option-btn:hover {
+            background: rgba(139, 92, 246, 0.3); /* Purple tint */
+            transform: translateX(5px);
+            border-color: rgba(139, 92, 246, 0.5);
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Utilities */
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+
+    <!-- Ambient Background Blobs -->
+    <div class="blob bg-purple-600 w-64 h-64 rounded-full top-10 left-10"></div>
+    <div class="blob bg-blue-600 w-80 h-80 rounded-full bottom-20 right-10 animation-delay-2000"></div>
+    <div class="blob bg-pink-600 w-56 h-56 rounded-full bottom-10 left-1/3 animation-delay-4000"></div>
+
+    <!-- Main App Container -->
+    <main class="w-full max-w-2xl relative z-10">
+        
+        <!-- 1. Landing Screen -->
+        <div id="landing-screen" class="glass-card rounded-3xl p-8 md:p-12 text-center fade-in">
+            <div class="mb-6 inline-block p-4 rounded-full bg-white/5 border border-white/10 shadow-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-purple-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                </svg>
+            </div>
+            <h1 class="text-4xl md:text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-200 to-pink-200 mb-4">Spirit Guide</h1>
+            <p class="text-lg text-gray-300 mb-8 font-light">Answer 5 mystical questions to reveal the ancient archetype that guides your soul.</p>
+            <button onclick="app.startQuiz()" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-4 px-10 rounded-full shadow-lg transform transition hover:-translate-y-1 hover:shadow-purple-500/50 text-lg tracking-wide">
+                Begin Journey
+            </button>
+        </div>
+
+        <!-- 2. Quiz Screen -->
+        <div id="quiz-screen" class="glass-card rounded-3xl p-6 md:p-10 hidden relative">
+            <!-- Progress Bar -->
+            <div class="absolute top-0 left-0 w-full h-2 bg-white/5 rounded-t-3xl overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-purple-400 to-pink-400 transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+
+            <div class="mt-4 mb-8 flex justify-between items-center text-sm text-gray-400 uppercase tracking-widest">
+                <span>Question <span id="current-q-num">1</span>/5</span>
+                <span>The Path</span>
+            </div>
+
+            <h2 id="question-text" class="text-2xl md:text-3xl font-semibold mb-8 text-white leading-relaxed"></h2>
+
+            <div id="options-container" class="space-y-4">
+                <!-- Buttons injected via JS -->
+            </div>
+        </div>
+
+        <!-- 3. Result Screen -->
+        <div id="result-screen" class="glass-card rounded-3xl p-8 md:p-12 text-center hidden">
+            <p class="text-purple-300 text-sm tracking-[0.4em] uppercase mb-2">You are the</p>
+            <h1 id="result-title" class="text-5xl md:text-6xl font-bold text-white mb-6 mystic-font text-shadow"></h1>
+            
+            <div id="result-icon-container" class="my-8 flex justify-center animate-pulse">
+                <!-- Icon injected via JS -->
+            </div>
+
+            <div class="bg-white/5 rounded-xl p-6 border border-white/10 mb-8">
+                <p id="result-desc" class="text-lg text-gray-200 italic leading-relaxed"></p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="app.restart()" class="px-6 py-3 rounded-full border border-white/20 hover:bg-white/10 text-white transition">
+                    Walk the Path Again
+                </button>
+                <button onclick="app.share()" class="px-6 py-3 rounded-full bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-900/50 transition flex items-center justify-center gap-2">
+                    <span>Share Spirit</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Simple Toast Notification -->
+            <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-white text-purple-900 px-6 py-2 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 text-sm font-bold">
+                Result Copied to Clipboard!
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const app = (() => {
+            // --- Data ---
+            const animals = {
+                wolf: {
+                    name: "Lone Wolf",
+                    desc: "Loyal yet fiercely independent. You value deep connections over shallow crowds. Your intuition is your greatest weapon, and you protect your pack at all costs.",
+                    icon: `<svg class="w-32 h-32 text-indigo-300" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2L14.5,6.5L19.5,7.5L16,11L17,16L12,13.5L7,16L8,11L4.5,7.5L9.5,6.5L12,2Z"/></svg>` // Star shape representing the spirit
+                },
+                bear: {
+                    name: "Great Bear",
+                    desc: "Grounded and powerful. You have a calm presence, but immense strength when provoked. You value rest, introspection, and the comfort of your own sanctuary.",
+                    icon: `<svg class="w-32 h-32 text-amber-700" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z"/></svg>` // Circle representing strength/wholeness
+                },
+                eagle: {
+                    name: "Golden Eagle",
+                    desc: "Visionary and free. You see the big picture that others miss. You refuse to be caged by rules or small minds, soaring above the mundane to reach your goals.",
+                    icon: `<svg class="w-32 h-32 text-yellow-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2L2,22L12,18L22,22L12,2Z"/></svg>` // Arrow/Flight shape
+                },
+                dolphin: {
+                    name: "Playful Dolphin",
+                    desc: "Intelligent and social. You navigate the waves of life with humor and grace. You bring joy to others and believe that communication is the key to harmony.",
+                    icon: `<svg class="w-32 h-32 text-cyan-300" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12C2,17.52 6.48,22 12,22C17.52,22 22,17.52 22,12C22,6.48 17.52,2 12,2M12,4C16.42,4 20,7.58 20,12C20,16.42 16.42,20 12,20C7.58,20 4,16.42 4,12C4,7.58 7.58,4 12,4Z"/></svg>` // Ring shape
+                },
+                owl: {
+                    name: "Wise Owl",
+                    desc: "Observant and mysterious. You find comfort in the quiet and see truths that are hidden in the dark. People seek your advice for your ancient wisdom.",
+                    icon: `<svg class="w-32 h-32 text-purple-200" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2C13.11,2 14,2.9 14,4V10C14,11.11 13.11,12 12,12C10.9,12 10,11.11 10,10V4C10,2.9 10.9,2 12,2M12,22C10.9,22 10,21.11 10,20V14C10,12.9 10.9,12 12,12C13.11,12 14,12.9 14,14V20C14,21.11 13.11,22 12,22M6,6C7.11,6 8,6.9 8,8V16C8,17.11 7.11,18 6,18C4.9,18 4,17.11 4,16V8C4,6.9 4.9,6 6,6M18,6C19.11,6 20,6.9 20,8V16C20,17.11 19.11,18 18,18C16.9,18 16,17.11 16,16V8C16,6.9 16.9,6 18,6Z"/></svg>`
+                }
+            };
+
+            const questions = [
+                {
+                    text: "The path splits in three. Which way calls to you?",
+                    options: [
+                        { text: "The steep climb up the mountain peak.", scores: { eagle: 3, wolf: 1 } },
+                        { text: "The trail disappearing into the dense forest.", scores: { bear: 3, owl: 2 } },
+                        { text: "The sandy path towards the roaring ocean.", scores: { dolphin: 3 } },
+                        { text: "The hidden tunnel beneath the earth.", scores: { owl: 3, bear: 1 } }
+                    ]
+                },
+                {
+                    text: "How do you handle a conflict with a friend?",
+                    options: [
+                        { text: "I address it directly and immediately.", scores: { wolf: 3, bear: 2 } },
+                        { text: "I step back to gain perspective first.", scores: { owl: 3, eagle: 2 } },
+                        { text: "I try to lighten the mood with humor.", scores: { dolphin: 3 } },
+                        { text: "I simply walk away; I don't do drama.", scores: { eagle: 3, bear: 1 } }
+                    ]
+                },
+                {
+                    text: "What feels like 'power' to you?",
+                    options: [
+                        { text: "Knowledge and Secrets.", scores: { owl: 3 } },
+                        { text: "Physical Strength and Resilience.", scores: { bear: 3, wolf: 1 } },
+                        { text: "Influence and Charisma.", scores: { dolphin: 2, wolf: 2 } },
+                        { text: "Freedom and Autonomy.", scores: { eagle: 3 } }
+                    ]
+                },
+                {
+                    text: "Pick a celestial body.",
+                    options: [
+                        { text: "The Blazing Sun.", scores: { eagle: 2, dolphin: 1 } },
+                        { text: "The Full Moon.", scores: { wolf: 3, owl: 2 } },
+                        { text: "The North Star.", scores: { bear: 2, eagle: 1 } },
+                        { text: "A Passing Comet.", scores: { dolphin: 3, eagle: 1 } }
+                    ]
+                },
+                {
+                    text: "Finally, what is your greatest fear?",
+                    options: [
+                        { text: "Being trapped or caged.", scores: { eagle: 3, wolf: 1 } },
+                        { text: "Being vulnerable or weak.", scores: { bear: 3 } },
+                        { text: "Being ignorant or unaware.", scores: { owl: 3 } },
+                        { text: "Being alone or bored.", scores: { dolphin: 3, wolf: 1 } }
+                    ]
+                }
+            ];
+
+            // --- State ---
+            let currentQIndex = 0;
+            let scores = { wolf: 0, bear: 0, eagle: 0, dolphin: 0, owl: 0 };
+
+            // --- DOM Elements ---
+            const els = {
+                landing: document.getElementById('landing-screen'),
+                quiz: document.getElementById('quiz-screen'),
+                result: document.getElementById('result-screen'),
+                qText: document.getElementById('question-text'),
+                options: document.getElementById('options-container'),
+                progress: document.getElementById('progress-bar'),
+                currNum: document.getElementById('current-q-num'),
+                rTitle: document.getElementById('result-title'),
+                rDesc: document.getElementById('result-desc'),
+                rIcon: document.getElementById('result-icon-container'),
+                toast: document.getElementById('toast')
+            };
+
+            // --- Core Logic ---
+            const transition = (hideEl, showEl) => {
+                hideEl.classList.add('hidden');
+                hideEl.classList.remove('fade-in');
+                
+                showEl.classList.remove('hidden');
+                // Trigger reflow
+                void showEl.offsetWidth; 
+                showEl.classList.add('fade-in');
+            };
+
+            const renderQuestion = () => {
+                const q = questions[currentQIndex];
+                
+                // Update text
+                els.qText.innerText = q.text;
+                els.currNum.innerText = currentQIndex + 1;
+                
+                // Update progress
+                const pct = ((currentQIndex) / questions.length) * 100;
+                els.progress.style.width = `${pct}%`;
+
+                // Clear options
+                els.options.innerHTML = '';
+
+                // Create buttons
+                q.options.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-5 rounded-xl bg-white/5 border border-white/10 text-lg text-gray-200 group flex items-center";
+                    
+                    // Letter badge
+                    const letter = String.fromCharCode(65 + i);
+                    btn.innerHTML = `
+                        <span class="flex-shrink-0 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center mr-4 text-sm font-bold text-purple-300 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                            ${letter}
+                        </span>
+                        <span>${opt.text}</span>
+                    `;
+                    
+                    btn.onclick = () => handleAnswer(opt.scores);
+                    els.options.appendChild(btn);
+                });
+            };
+
+            const handleAnswer = (points) => {
+                // Tally scores
+                for (let key in points) {
+                    if (scores[key] !== undefined) scores[key] += points[key];
+                }
+
+                currentQIndex++;
+                if (currentQIndex < questions.length) {
+                    renderQuestion();
+                } else {
+                    showResults();
+                }
+            };
+
+            const showResults = () => {
+                // Calculate winner
+                const winnerKey = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+                const animal = animals[winnerKey];
+
+                els.rTitle.innerText = animal.name;
+                els.rDesc.innerText = animal.desc;
+                els.rIcon.innerHTML = animal.icon;
+
+                transition(els.quiz, els.result);
+            };
+
+            // --- Public Methods ---
+            return {
+                startQuiz: () => {
+                    scores = { wolf: 0, bear: 0, eagle: 0, dolphin: 0, owl: 0 };
+                    currentQIndex = 0;
+                    renderQuestion();
+                    transition(els.landing, els.quiz);
+                },
+                restart: () => {
+                    app.startQuiz();
+                },
+                share: () => {
+                    const text = `I discovered my spirit animal is the ${els.rTitle.innerText}! Find yours on the Spirit Guide app.`;
+                    
+                    // Hack to copy to clipboard
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+
+                    // Show toast
+                    els.toast.style.opacity = '1';
+                    els.toast.style.bottom = '20px'; // Slight animation up
+                    setTimeout(() => {
+                        els.toast.style.opacity = '0';
+                        els.toast.style.bottom = '10px';
+                    }, 2500);
+                }
+            };
+        })();
+    </script>
+</body>
+</html>
